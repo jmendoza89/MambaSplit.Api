@@ -1070,6 +1070,35 @@ public class FlowIntegrationTests
         Assert.Equal(HttpStatusCode.BadRequest, overflowDetails.StatusCode);
     }
 
+    [Fact]
+    public async Task MeTheme_DefaultsAndPersistsOnlyKnownValues()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateClient();
+        await EnsureDatabaseCreated(factory);
+
+        var (access, _, _, _) = await Signup(client, "Themed", "password123");
+
+        async Task<string> CurrentTheme() =>
+            (await ReadJsonObject(await Get(client, "/api/v1/me", access)))["theme"]!.GetValue<string>();
+
+        async Task<HttpStatusCode> PutTheme(string theme)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/me/theme")
+            {
+                Content = System.Net.Http.Json.JsonContent.Create(new { theme })
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+
+        Assert.Equal("default", await CurrentTheme());
+        Assert.Equal(HttpStatusCode.NoContent, await PutTheme("b"));
+        Assert.Equal("b", await CurrentTheme());
+        Assert.Equal(HttpStatusCode.BadRequest, await PutTheme("neon"));
+        Assert.Equal("b", await CurrentTheme());
+    }
+
     private static async Task<(string AccessToken, string RefreshToken, string UserId, string Email)> Signup(
         HttpClient client,
         string displayName,
