@@ -26,6 +26,10 @@ public class UserEntity
     [MaxLength(120)]
     public string DisplayName { get; set; } = string.Empty;
 
+    [Column("theme")]
+    [MaxLength(20)]
+    public string Theme { get; set; } = "default";
+
     [Column("created_at")]
     public DateTimeOffset CreatedAt { get; set; }
 }

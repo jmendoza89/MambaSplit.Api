@@ -50,6 +50,21 @@ public class MeController : ControllerBase
         return Ok(await BuildResponseAsync(user, ct));
     }
 
+    [HttpPut("theme")]
+    public async Task<IActionResult> UpdateTheme([FromBody] UpdateThemeRequest request, CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var user = await _db.Users.FindAsync(new object[] { userId }, ct);
+        if (user is null)
+        {
+            throw new ResourceNotFoundException("User", userId.ToString());
+        }
+
+        user.Theme = request.Theme;
+        await _db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
     [HttpPost("password")]
     public async Task<IActionResult> ChangePassword(
         [FromBody] ChangePasswordRequest request,
@@ -78,7 +93,8 @@ public class MeController : ControllerBase
             user.DisplayName,
             !string.IsNullOrWhiteSpace(user.GoogleSub),
             receivedInvites.Select(MeReceivedInviteDto.From).ToList(),
-            sentInvites.Select(MeSentInviteDto.From).ToList());
+            sentInvites.Select(MeSentInviteDto.From).ToList(),
+            user.Theme);
     }
 }
 
@@ -88,7 +104,10 @@ public record MeResponse(
     string DisplayName,
     bool HasGoogleLogin,
     List<MeReceivedInviteDto> ReceivedInvites,
-    List<MeSentInviteDto> SentInvites);
+    List<MeSentInviteDto> SentInvites,
+    string Theme);
+
+public record UpdateThemeRequest([Required, RegularExpression("^(default|a|b)$")] string Theme);
 
 public record ChangePasswordRequest(
     [MaxLength(200)] string? CurrentPassword,
