@@ -76,6 +76,13 @@ internal sealed class PostgresTestDatabase : IDisposable
 
         _disposed = true;
 
+        // Each schema has its own connection pool; release it or idle connections pile up
+        // until Postgres refuses new ones.
+        using (var pooled = new NpgsqlConnection(ConnectionString))
+        {
+            NpgsqlConnection.ClearPool(pooled);
+        }
+
         var builder = new NpgsqlConnectionStringBuilder(GetBaseConnectionString())
         {
             SearchPath = string.Empty,
